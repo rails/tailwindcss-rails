@@ -1,6 +1,9 @@
 APPLICATION_LAYOUT_PATH             = Rails.root.join("app/views/layouts/application.html.erb")
 CENTERING_CONTAINER_INSERTION_POINT = /^\s*<%= yield %>/.freeze
 TAILWIND_ASSET_PATH                 = Rails.root.join("app/assets/tailwind/application.css")
+DOCKERFILE_PATH                     = Rails.root.join("Dockerfile")
+DOCKERFILE_INSERTION_POINT          = /^RUN [^\n]*assets:precompile[^\n\\]*\n/.freeze
+DOCKERFILE_REMOVE_EXECUTABLE        = %(RUN rm -f "${BUNDLE_PATH}"/ruby/*/gems/tailwindcss-ruby-*/exe/*/tailwindcss)
 
 if APPLICATION_LAYOUT_PATH.exist?
   unless File.read(APPLICATION_LAYOUT_PATH).match?(/stylesheet_link_tag :app/)
@@ -35,6 +38,25 @@ end
 unless TAILWIND_ASSET_PATH.exist?
   say "Add default #{TAILWIND_ASSET_PATH}"
   copy_file "#{__dir__}/application.css", TAILWIND_ASSET_PATH
+end
+
+if DOCKERFILE_PATH.exist?
+  dockerfile = File.read(DOCKERFILE_PATH)
+
+  unless dockerfile.include?(DOCKERFILE_REMOVE_EXECUTABLE)
+    # The insertion point is a single-line RUN, so the new step never lands inside a line continuation.
+    if dockerfile.match?(DOCKERFILE_INSERTION_POINT)
+      say "Remove the tailwindcss executable from the Docker image after precompiling assets"
+      insert_into_file DOCKERFILE_PATH.to_s, <<~DOCKERFILE, after: DOCKERFILE_INSERTION_POINT
+
+        # The tailwindcss executable is only needed to precompile assets, so keep it out of the final image
+        #{DOCKERFILE_REMOVE_EXECUTABLE}
+      DOCKERFILE
+    else
+      say "Could not find the assets:precompile step in your Dockerfile!", :red
+      say %(        Add #{DOCKERFILE_REMOVE_EXECUTABLE} after it to keep the tailwindcss executable out of your image.)
+    end
+  end
 end
 
 if Rails.root.join("Procfile.dev").exist?

@@ -46,6 +46,15 @@ function install_tailwindcss {
   # TEST: tailwind was installed correctly
   grep -q "<main class=\"container" app/views/layouts/application.html.erb
   test -a app/assets/tailwind/application.css
+
+  # TEST: the tailwindcss executable is removed from the Docker image after precompiling assets
+  if [[ -f Dockerfile ]] ; then
+    grep -A3 "assets:precompile" Dockerfile | grep -qF 'gems/tailwindcss-ruby-*/exe/*/tailwindcss'
+
+    # TEST: installing again doesn't add the line twice
+    bin/rails tailwindcss:install
+    test "$(grep -cF 'gems/tailwindcss-ruby-*/exe/*/tailwindcss' Dockerfile)" -eq 1
+  fi
 }
 
 # Application variation #1 ----------------------------------------

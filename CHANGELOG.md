@@ -1,5 +1,12 @@
 # `tailwindcss-rails` Changelog
 
+## next / unreleased
+
+### Improved
+
+* `tailwindcss:install` now adds a line to the app's `Dockerfile` that deletes the `tailwindcss` executable after `assets:precompile`. Production images no longer ship the executable, which is only needed to compile assets and is about 100 MB.
+
+
 ## v4.7.0 / 2026-10-26
 
 ### Fixed
