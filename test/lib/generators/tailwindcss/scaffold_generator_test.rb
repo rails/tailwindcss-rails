@@ -23,6 +23,18 @@ class Tailwindcss::Generators::ScaffoldGeneratorTest < Rails::Generators::TestCa
     end
   end
 
+  test "generates form field errors with namespace and model name" do
+    run_generator [ "admin/role", "name:string", "password:digest", "--model-name=Role" ]
+
+    assert_file "app/views/admin/roles/_form.html.erb" do |body|
+      assert_match("form_with(model: [:admin, role]", body)
+      assert_match("role.errors[:name].none?", body)
+      assert_match("role.errors[:password].none?", body)
+      assert_match("role.errors[:password_confirmation].none?", body)
+      assert_no_match("[:admin, role].errors", body)
+    end
+  end
+
   [
     "lib/templates/tailwindcss/scaffold",
     "lib/templates/erb/scaffold",
