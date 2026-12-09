@@ -1,5 +1,12 @@
 # `tailwindcss-rails` Changelog
 
+## next / unreleased
+
+### Fixed
+
+* Scaffold forms generated for a namespaced controller with `--model-name` no longer raise `NoMethodError` when rendered. #661 @aamachado
+
+
 ## v4.7.0 / 2026-10-26
 
 ### Fixed
