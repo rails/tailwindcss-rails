@@ -2,6 +2,13 @@ require "rails"
 
 module Tailwindcss
   class Engine < ::Rails::Engine
+    config.tailwindcss = ActiveSupport::OrderedOptions.new
+    # Extra builds, as { input => output } paths relative to Rails.root, for example
+    # { "app/assets/tailwind/admin.css" => "app/assets/builds/admin.css" }.
+    config.tailwindcss.builds = {}
+    # The folders whose changes rebuild the extra builds in watch mode. Nil uses Tailwindcss::Commands.watch_paths.
+    config.tailwindcss.watch_paths = nil
+
     initializer "tailwindcss.disable_generator_stylesheets" do
       Rails.application.config.generators.stylesheets = false
     end

@@ -2,6 +2,10 @@
 
 ## next / unreleased
 
+### Added
+
+* `config.tailwindcss.builds` lists more input and output files. `tailwindcss:build` builds them with the default one, and `tailwindcss:watch` builds them again when a file in `config.tailwindcss.watch_paths` changes. @anthony0030
+
 ### Fixed
 
 * Scaffold forms generated for a namespaced controller with `--model-name` no longer raise `NoMethodError` when rendered. #661 @aamachado
