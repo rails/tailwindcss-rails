@@ -5,6 +5,7 @@
 ### Added
 
 * `config.tailwindcss.builds` lists more input and output files. `tailwindcss:build` builds them with the default one, and `tailwindcss:watch` builds them again when a file in `config.tailwindcss.watch_paths` changes. @anthony0030
+* `config.tailwindcss.jobs` sets how many builds run at the same time. It defaults to the number of processors, so a small server does not run out of memory when it builds many files. @anthony0030
 
 ### Fixed
 

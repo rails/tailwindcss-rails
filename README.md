@@ -373,7 +373,13 @@ Rails.application.config.tailwindcss.builds = {
 }
 ```
 
-`rails tailwindcss:build` then builds these files as well as the default one, all at the same time, and so do `assets:precompile` and `test:prepare`. Each build uses the same options (`debug`, `silent`) as the default one.
+`rails tailwindcss:build` then builds these files as well as the default one, and so do `assets:precompile` and `test:prepare`. Each build uses the same options (`debug`, `silent`) as the default one.
+
+The builds run at the same time, at most one for each processor. Each build is a Tailwind CLI process that can use about 200 MB of memory, so on a server with little memory, set a lower number:
+
+```ruby
+Rails.application.config.tailwindcss.jobs = 2
+```
 
 `rails tailwindcss:watch` (and the Puma plugin) watches the default file with the Tailwind CLI as before. The Tailwind CLI watches one input file in each process, so the other builds are built again when a file changes in `config.tailwindcss.watch_paths`, using the application's `config.file_watcher`. By default these are the folders of the input files and `app/views`, `app/helpers`, `app/javascript` and `app/components`. If your class names are in other folders, set the list yourself. Do not include the folders of the output files:
 

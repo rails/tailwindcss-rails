@@ -1,3 +1,4 @@
+require "etc"
 require "shellwords"
 require "tailwindcss/ruby"
 
@@ -37,19 +38,50 @@ module Tailwindcss
         builds.map { |input, output| compile_command(input: input, output: output, **kwargs) }
       end
 
-      # Runs the commands at the same time and raises when one of them fails. A failed command runs once more,
-      # because the Tailwind CLI sometimes cannot load its native lightningcss module when many builds start together.
+      # Runs the commands, at most jobs of them at the same time, and raises when one of them fails. A failed command
+      # runs once more, because the Tailwind CLI sometimes cannot load its native lightningcss module when many builds
+      # start together.
       def run_all(env, commands)
         failed = commands
         2.times do
-          runs = failed.map { |command| [command, Process.spawn(env, *command)] }
-          failed = runs.reject { |_command, pid| Process.wait2(pid).last.success? }.map(&:first)
+          failed = run_commands(env, failed)
           break if failed.empty?
         end
         return if failed.empty?
 
         raise "tailwindcss failed for #{failed.size} of #{commands.size} builds:\n" +
           failed.map { |command| Shellwords.join(command) }.join("\n")
+      end
+
+      # The number of builds that run at the same time: config.tailwindcss.jobs, or else the number of processors. Each
+      # build is a Tailwind CLI process that can use 200 MB, so a small server runs out of memory when all builds start
+      # together.
+      def jobs
+        configured = Rails.application.config.tailwindcss.jobs if defined?(Rails) && Rails.application
+        [(configured || Etc.nprocessors).to_i, 1].max
+      end
+
+      # Runs the commands, at most jobs of them at the same time, and returns the commands that failed.
+      def run_commands(env, commands)
+        queue = Queue.new
+        commands.each { |command| queue << command }
+        queue.close
+        failed = Queue.new
+
+        Array.new([jobs, commands.size].min) do
+          Thread.new do
+            while (command = queue.pop)
+              failed << command unless Process.wait2(Process.spawn(env, *command)).last.success?
+            end
+          end
+        end.each(&:join)
+
+        failed.close
+        failed_commands = []
+        while (command = failed.pop)
+          failed_commands << command
+        end
+        commands.select { |command| failed_commands.include?(command) }
       end
 
       # The folders whose changes rebuild the extra builds in watch mode: config.tailwindcss.watch_paths, or the

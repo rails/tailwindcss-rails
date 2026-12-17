@@ -8,6 +8,8 @@ module Tailwindcss
     config.tailwindcss.builds = {}
     # The folders whose changes rebuild the extra builds in watch mode. Nil uses Tailwindcss::Commands.watch_paths.
     config.tailwindcss.watch_paths = nil
+    # The number of builds that run at the same time. Nil uses the number of processors.
+    config.tailwindcss.jobs = nil
 
     initializer "tailwindcss.disable_generator_stylesheets" do
       Rails.application.config.generators.stylesheets = false

@@ -184,6 +184,38 @@ class Tailwindcss::CommandsTest < ActiveSupport::TestCase
     end
   end
 
+  test ".jobs" do
+    config = ActiveSupport::OrderedOptions.new
+    application = Struct.new(:config).new(Struct.new(:tailwindcss).new(config))
+
+    Rails.stub(:application, application) do
+      config.jobs = 3
+      assert_equal(3, Tailwindcss::Commands.jobs)
+
+      config.jobs = 0
+      assert_equal(1, Tailwindcss::Commands.jobs)
+
+      config.jobs = nil
+      assert_equal(Etc.nprocessors, Tailwindcss::Commands.jobs)
+    end
+  end
+
+  test ".run_commands runs at most jobs commands at the same time" do
+    Dir.mktmpdir do |tmpdir|
+      # Each command fails when another one holds the lock folder.
+      lock = File.join(tmpdir, "lock").inspect
+      command = [RbConfig.ruby, "-e", "begin; Dir.mkdir(#{lock}); rescue Errno::EEXIST; exit 1; end; sleep 0.3; Dir.rmdir(#{lock})"]
+      commands = Array.new(3) { command.dup }
+
+      Tailwindcss::Commands.stub(:jobs, 1) do
+        assert_empty(Tailwindcss::Commands.run_commands({}, commands))
+      end
+      Tailwindcss::Commands.stub(:jobs, 3) do
+        refute_empty(Tailwindcss::Commands.run_commands({}, commands))
+      end
+    end
+  end
+
   test ".watch_paths" do
     Dir.mktmpdir do |tmpdir|
       root = Pathname.new(tmpdir)
