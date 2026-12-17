@@ -175,6 +175,15 @@ class Tailwindcss::CommandsTest < ActiveSupport::TestCase
     assert_includes(error.message, "exit\\ 1")
   end
 
+  test ".run_all runs a failed command once more" do
+    Dir.mktmpdir do |tmpdir|
+      marker = File.join(tmpdir, "failed_once").inspect
+      flaky = [RbConfig.ruby, "-e", "File.exist?(#{marker}) ? exit : (File.write(#{marker}, '') && exit(1))"]
+      Tailwindcss::Commands.run_all({}, [flaky])
+      assert(File.exist?(File.join(tmpdir, "failed_once")))
+    end
+  end
+
   test ".watch_paths" do
     Dir.mktmpdir do |tmpdir|
       root = Pathname.new(tmpdir)

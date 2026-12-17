@@ -37,10 +37,15 @@ module Tailwindcss
         builds.map { |input, output| compile_command(input: input, output: output, **kwargs) }
       end
 
-      # Runs the commands at the same time and raises when one of them fails.
+      # Runs the commands at the same time and raises when one of them fails. A failed command runs once more,
+      # because the Tailwind CLI sometimes cannot load its native lightningcss module when many builds start together.
       def run_all(env, commands)
-        runs = commands.map { |command| [command, Process.spawn(env, *command)] }
-        failed = runs.reject { |_command, pid| Process.wait2(pid).last.success? }.map(&:first)
+        failed = commands
+        2.times do
+          runs = failed.map { |command| [command, Process.spawn(env, *command)] }
+          failed = runs.reject { |_command, pid| Process.wait2(pid).last.success? }.map(&:first)
+          break if failed.empty?
+        end
         return if failed.empty?
 
         raise "tailwindcss failed for #{failed.size} of #{commands.size} builds:\n" +
