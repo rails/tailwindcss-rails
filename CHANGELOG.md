@@ -1,6 +1,6 @@
 # `tailwindcss-rails` Changelog
 
-## next / unreleased
+## v4.7.1 / 2026-12-21
 
 ### Fixed
 
