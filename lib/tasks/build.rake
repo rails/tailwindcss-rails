@@ -5,11 +5,11 @@ namespace :tailwindcss do
     silent = args.extras.include?("silent")
     verbose = args.extras.include?("verbose")
 
-    command = Tailwindcss::Commands.compile_command(debug: debug, silent: silent)
+    commands = Tailwindcss::Commands.compile_commands(debug: debug, silent: silent)
     env = Tailwindcss::Commands.command_env(verbose: verbose)
-    puts "Running: #{Shellwords.join(command)}" if verbose
+    commands.each { |command| puts "Running: #{Shellwords.join(command)}" } if verbose
 
-    system(env, *command, exception: true)
+    Tailwindcss::Commands.run_all(env, commands)
   end
 
   desc "Watch and build your Tailwind CSS on file changes"
@@ -23,7 +23,11 @@ namespace :tailwindcss do
     env = Tailwindcss::Commands.command_env(verbose: verbose)
     puts "Running: #{Shellwords.join(command)}" if verbose
 
+    if Tailwindcss::Commands.builds.any?
+      builds_watcher = Tailwindcss::Commands.watch_builds(env, debug: debug, silent: silent)
+    end
     received_signal = Tailwindcss::ProcessRunner.spawn_and_wait(env, *command)
+    builds_watcher&.kill
     puts "Received #{received_signal}, exiting tailwindcss:watch" if verbose && received_signal
   end
 

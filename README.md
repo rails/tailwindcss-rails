@@ -363,7 +363,31 @@ To leverage PostCSS with Tailwind 4, please reference [The official Tailwind 4 P
 
 ### Custom inputs or outputs
 
-If you need to use a custom input or output file, you can run `bundle exec tailwindcss` to access the platform-specific executable, and give it your own build options.
+If you need more stylesheets than `app/assets/builds/tailwind.css`, for example one for each site or brand that your application serves with its own theme, list them in `config.tailwindcss.builds` as input and output paths relative to `Rails.root`:
+
+```ruby
+# config/initializers/tailwindcss.rb
+Rails.application.config.tailwindcss.builds = {
+  "app/assets/tailwind/admin.css" => "app/assets/builds/admin.css",
+  "app/assets/tailwind/marketing.css" => "app/assets/builds/marketing.css",
+}
+```
+
+`rails tailwindcss:build` then builds these files as well as the default one, and so do `assets:precompile` and `test:prepare`. Each build uses the same options (`debug`, `silent`) as the default one.
+
+The builds run at the same time, at most one for each processor. Each build is a Tailwind CLI process that can use about 200 MB of memory, so on a server with little memory, set a lower number:
+
+```ruby
+Rails.application.config.tailwindcss.jobs = 2
+```
+
+`rails tailwindcss:watch` (and the Puma plugin) watches the default file with the Tailwind CLI as before. The Tailwind CLI watches one input file in each process, so the other builds are built again when a file changes in `config.tailwindcss.watch_paths`, using the application's `config.file_watcher`. By default these are the folders of the input files and `app/views`, `app/helpers`, `app/javascript` and `app/components`. If your class names are in other folders, set the list yourself. Do not include the folders of the output files:
+
+```ruby
+Rails.application.config.tailwindcss.watch_paths = %w[app/assets/tailwind app/views app/frontend]
+```
+
+For anything else, you can run `bundle exec tailwindcss` to access the platform-specific executable, and give it your own build options.
 
 ### Rails Engines support (Experimental)
 
